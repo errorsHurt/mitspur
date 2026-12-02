@@ -1,0 +1,30 @@
+name: Container-Funktionstest
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Container bauen und starten
+        run: docker compose -p ki-projekt-ci up -d --build
+      - name: HTTP-Antwort prüfen
+        run: |
+          response="$(curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:18080/)"
+          test "$response" = "podman-ready"
+      - name: Logs bei Fehler ausgeben
+        if: failure()
+        run: docker compose -p ki-projekt-ci logs
+      - name: Container beenden
+        if: always()
+        run: docker compose -p ki-projekt-ci down

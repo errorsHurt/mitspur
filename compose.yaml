@@ -1,0 +1,7 @@
+services:
+  preview:
+    build:
+      context: .
+      dockerfile: Containerfile
+    ports:
+      - "127.0.0.1:${APP_PORT:-18080}:8080"
