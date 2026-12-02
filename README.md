@@ -1,62 +1,51 @@
-# KI-Projektstarter
+# Mitspur
 
-Lokaler Ausgangspunkt für die Entwicklung mit Coding-Agenten unter Windows und Podman. Der kleine HTTP-Dienst dient als Funktionstest für die Entwicklungsumgebung. Die Wahl der Anwendung, ihrer Sprache und einer Datenbank ist offen.
+Mitspur ist eine Angular-Webapp für Mitfahrgelegenheiten. Fahrerinnen und Fahrer teilen ihre geschätzten Spritkosten. Suchende fragen verfügbare Plätze an, sprechen sich im Chat ab und schließen die Buchung mit einem simulierten SEPA-Mandat ab.
 
-## Lokalen Funktionstest starten
-
-Öffne PowerShell im Projektordner. Auf Windows benötigt Podman eine laufende Podman Machine.
+## Lokal mit Podman
 
 ```powershell
-podman --version
-podman machine list
-podman compose version
+podman compose -p mitspur up -d --build
 ```
 
-Starte eine vorhandene, gestoppte Maschine mit `podman machine start`. Wenn die Liste leer ist, lege mit `podman machine init` eine Maschine an und starte sie anschließend. `podman compose` nutzt einen installierten Compose-Anbieter wie `podman-compose`.
+Die Webapp und API sind dann unter http://localhost:18080 erreichbar. PostgreSQL läuft im gleichen Compose-Netzwerk und hat ein eigenes Volume. Mit `podman compose -p mitspur down` stoppst du die Umgebung. Das Volume bleibt für den nächsten Start erhalten.
+
+Compose aktiviert standardmäßig lokale Demodaten. Über „Anmelden“ kannst du die Rollen Alex (Mitfahren) und Lea (Anbieten) ausprobieren. Für eine getrennte Umgebung ändere sowohl den Compose-Projektnamen als auch den Host-Port. Beim direkten Aufruf über eine andere Adresse muss `APP_ORIGIN` mit der Browseradresse übereinstimmen.
 
 ```powershell
-podman compose -p ki-projekt up -d --build
-curl.exe --fail --retry 5 --retry-connrefused http://127.0.0.1:18080/
-podman compose -p ki-projekt down
-```
-
-Der Aufruf soll `podman-ready` zurückgeben. Fehler im laufenden Dienst kannst du mit `podman compose -p ki-projekt logs preview` untersuchen.
-
-## Automatischer Funktionstest
-
-`python scripts/smoke.py` baut und startet den Testcontainer, prüft die HTTP-Antwort und fährt den Container anschließend wieder herunter. Der Test nutzt standardmäßig Port `18082` und das Compose-Projekt `ki-projekt-smoke`.
-
-## Mit einem Coding-Agenten arbeiten
-
-1. Öffne diesen Ordner als Arbeitsordner des Agenten und lass ihn [AGENTS.md](AGENTS.md) lesen.
-2. Gib ihm pro Auftrag ein Ziel und überprüfbare Abnahmekriterien. Die [Aufgabenvorlage](.github/ISSUE_TEMPLATE/implementation.md) kannst du auch lokal kopieren.
-3. Lass den Agenten die Änderung und den Testlauf zusammenfassen. Prüfe den Diff und teste die Vorschau, bevor du den Branch zusammenführst.
-
-Beispiel für einen ersten Auftrag:
-
-> Lies AGENTS.md. Prüfe den Containerstart aus der README und dokumentiere das Ergebnis. Falls die Umgebung blockiert ist, nenne den fehlgeschlagenen Befehl und die konkrete Fehlermeldung.
-
-## Zweite Umgebung parallel starten
-
-Führe das aus dem Hauptordner aus, nachdem ein erster Git-Commit vorhanden ist. Der neue Ordner enthält einen eigenen Branch. Der Compose-Projektname und der Host-Port unterscheiden sich von der ersten Umgebung.
-
-```powershell
-git worktree add -b feature/erste-idee ../ki-projekt-erste-idee main
-Set-Location ../ki-projekt-erste-idee
 $env:APP_PORT = '18081'
-podman compose -p ki-projekt-erste-idee up -d --build
-curl.exe --fail --retry 5 --retry-connrefused http://127.0.0.1:18081/
-podman compose -p ki-projekt-erste-idee down
-Remove-Item Env:APP_PORT
+$env:APP_ORIGIN = 'http://localhost:18081'
+podman compose -p mitspur-zwei up -d --build
+Remove-Item Env:APP_PORT, Env:APP_ORIGIN
 ```
 
-## GitHub anbinden
+## Frontend und Backend
 
-Wenn du ein leeres GitHub-Repository erstellt hast, hinterlege dessen Git-URL als `origin` und pushe `main`.
+- `frontend/` enthält Angular, die mobile Oberfläche, das Manifest und den Service Worker. `npm run build` erzeugt die Webapp. `npm start` nutzt einen Angular-Entwicklungsserver mit einem API-Proxy zu Port 8080.
+- `backend/` enthält Quarkus, Java 21, REST und PostgreSQL. `mvn quarkus:dev` startet die API, wenn die Datenbank erreichbar ist. Ohne Compose sind `JDBC_URL`, `POSTGRES_USER` und `POSTGRES_PASSWORD` konfigurierbar. Für den Angular-Entwicklungsserver setze zusätzlich `APP_ORIGIN=http://localhost:4200`.
+- Im lokalen Container serviert Quarkus den separat gebauten Angular-Client unter derselben Origin. Die API arbeitet unter `/api`. Anmeldedaten liegen ausschließlich im Backend.
+
+## Preis und Ablauf
+
+Der feste Platzpreis beträgt `Kilometer × Verbrauch in l/100 km × €/l ÷ 100 ÷ (angebotene Plätze + Fahrerplatz)`, abgerundet auf ganze Cent. Ein Teil der Kosten bleibt so beim Fahrer. Die Strecke und der Kraftstoffpreis werden zunächst manuell eingegeben.
+
+1. Angebot erstellen und nach Start, Ziel oder Datum suchen.
+2. Plätze und Gepäck anfragen. Der Chat zwischen Anbieter und Mitfahrendem ist sofort offen.
+3. Der Anbieter nimmt die Anfrage an. Die Verfügbarkeit wird beim verbindlichen Buchen erneut geprüft. Erst dann werden Plätze reserviert.
+4. Eine Absage durch den Anbieter erstattet vollständig. Storniert der Mitfahrende am Abfahrtstag oder am Tag davor, erstattet der Mock 50 %. Ab zwei Kalendertagen Abstand wird der volle Betrag erstattet. Die Berechnung verwendet Kalendertage in Europa/Berlin.
+
+Die API simuliert Mandat, Lastschrift und Erstattungen. Sie akzeptiert dafür keine Bankdaten. Bei erneutem Aufruf derselben Buchung entstehen keine doppelten Abbuchungen oder Erstattungen. Details zur API stehen in [API.md](API.md).
+
+## Installation und Test
+
+Mit einer HTTPS-Origin kann die Webapp auf iPhone (Safari, „Zum Home-Bildschirm“) und Android (Chrome, „App installieren“) installiert werden. Die App-Hülle kann offline laden. Suche, Chat, Anmeldung und Buchung benötigen das Backend.
 
 ```powershell
-git remote add origin https://github.com/DEIN-KONTO/DEIN-REPO.git
-git push -u origin main
+python scripts/smoke.py
 ```
 
-Der Workflow unter `.github/workflows/smoke.yml` baut und prüft dann den Container auf GitHubs Linux-Runnern mit Docker Compose. Spätere Änderungen können per Pull Request geprüft werden. Der Workflow ist ein Build- und Funktionstest.
+Der vollständige Test baut einen separaten Podman-Stack und prüft das Manifest, die API und den Buchungsablauf. Für eine bereits laufende Umgebung lässt sich die Prüfung mit `python scripts/verify_api.py --base-url http://localhost:18080` einzeln ausführen. GitHub Actions führt dieselbe API-Prüfung mit Docker Compose aus.
+
+## Aktueller Umfang
+
+Anmeldung per E-Mail und Passwort, Profil, beide Rollen und der simulierte Zahlungsablauf sind Teil des ersten Stands. Passkeys und 2FA hängen von der Auswahl des Authentifizierungsdienstes ab. Öffentliche Bereitstellung und Geräteprüfung auf iOS und Android sind eigene Schritte.

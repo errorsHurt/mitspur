@@ -3,5 +3,30 @@ services:
     build:
       context: .
       dockerfile: Containerfile
+    environment:
+      DEMO_DATA: "${DEMO_DATA:-true}"
+      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:18080}"
+      JDBC_URL: jdbc:postgresql://db:5432/mitspur
+      POSTGRES_USER: mitspur
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-mitspur-local}"
     ports:
       - "127.0.0.1:${APP_PORT:-18080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_DB: mitspur
+      POSTGRES_USER: mitspur
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-mitspur-local}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mitspur -d mitspur"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

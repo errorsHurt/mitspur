@@ -1,4 +1,4 @@
-name: Container-Funktionstest
+name: Anwendungstest
 
 on:
   pull_request:
@@ -9,22 +9,20 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Container bauen und starten
-        run: docker compose -p ki-projekt-ci up -d --build
-      - name: HTTP-Antwort prüfen
-        run: |
-          response="$(curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:18080/)"
-          test "$response" = "podman-ready"
+      - name: Anwendung und Testdatenbank starten
+        run: docker compose -p mitspur-ci up -d --build
+      - name: PWA und Buchungsablauf prüfen
+        run: python3 scripts/verify_api.py
       - name: Logs bei Fehler ausgeben
         if: failure()
-        run: docker compose -p ki-projekt-ci logs
-      - name: Container beenden
+        run: docker compose -p mitspur-ci logs
+      - name: Testumgebung entfernen
         if: always()
-        run: docker compose -p ki-projekt-ci down
+        run: docker compose -p mitspur-ci down --volumes

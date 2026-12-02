@@ -1,14 +1,10 @@
 # Hinweise für Coding-Agenten
 
-## Projektstand
+Mitspur ist eine Angular-PWA mit separat entwickelter Quarkus-API und PostgreSQL. Lies `README.md`, `API.md` und das jeweilige Ticket.
 
-Dieses Repository enthält eine lokale Entwicklungsgrundlage mit Podman Compose und einen kleinen HTTP-Funktionstest. Der Ordner `smoke/` enthält die Testantwort. Produktanforderungen und Anwendungsarchitektur werden mit dem Projektauftrag festgelegt.
-
-## Arbeitsablauf
-
-- Lies `README.md` und das jeweilige Ticket. Halte die Änderung auf die dort beschriebenen Abnahmekriterien begrenzt.
-- Prüfe den Git-Status, bevor du Dateien änderst. Berücksichtige vorhandene Benutzeränderungen.
-- Verwende bei parallelen Aufgaben einen eigenen Worktree, Compose-Projektnamen und Host-Port pro Aufgabe.
-- Führe den automatischen Funktionstest mit `python scripts/smoke.py` aus. Wenn Podman fehlt oder der Zugriff blockiert ist, nenne den Befehl und den Fehler im Ergebnis.
-- Fasse Änderungen, ausgeführte Prüfungen und offene Punkte im Pull Request oder in der Abschlussmeldung zusammen.
-- Halte Zugangsdaten und lokale `.env`-Dateien aus Git heraus. Nutze lokale Testdaten. Frage vor einem Push, Deployment oder vor dem Löschen von Volumes nach, falls die Aktion im Auftrag noch nicht freigegeben wurde.
+- Ändere das Frontend in `frontend/` und die API und Geschäftsregeln in `backend/`. Preise, Berechtigungen, Platzverfügbarkeit und Erstattungen gehören ins Backend.
+- Prüfe den Git-Status und berücksichtige Benutzeränderungen.
+- Verwende bei parallelen Aufgaben einen eigenen Worktree, Compose-Projektnamen und Host-Port.
+- Führe für Änderungen am Buchungsablauf `python scripts/smoke.py` aus. Fehlende Infrastruktur mit der konkreten Fehlermeldung im Ergebnis dokumentieren.
+- Verwende Testdaten für Zahlungen und Konten. Keine Zugangsdaten oder `.env` in Git.
+- Stimme zusätzliche Technologien mit dem Auftraggeber ab. Für Push, Deployment und das Löschen vorhandener Volumes gilt die im Auftrag erteilte Freigabe.

@@ -1,4 +1,9 @@
-*
-!Containerfile
-!smoke/
-!smoke/index.html
+.git
+**/.angular
+**/node_modules
+**/dist
+**/target
+data
+.env
+.env.*
+npm-debug.log*

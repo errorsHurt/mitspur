@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Mitspur – Gemeinsam fahren",
+  "short_name": "Mitspur",
+  "description": "Mitfahrgelegenheiten finden und Spritkosten teilen.",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#102c29",
+  "background_color": "#f5f7f4",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
