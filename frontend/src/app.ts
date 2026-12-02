@@ -127,6 +127,12 @@ export class App implements OnInit, OnDestroy {
     void this.run(() => this.fetchRides());
   }
 
+  swapRoute() {
+    const { origin, destination } = this.searchFields;
+    this.searchFields = { ...this.searchFields, origin: destination, destination: origin };
+    this.search();
+  }
+
   resetSearch() {
     this.searchFields = { origin: '', destination: '', date: '' };
     this.search();

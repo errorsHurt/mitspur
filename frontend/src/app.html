@@ -36,8 +36,13 @@
         </div>
       </section>
       <form class="search-panel" (ngSubmit)="search()" aria-label="Fahrtsuche">
-        <label><span><i class="route-dot start"></i> Start</span><input name="origin" [(ngModel)]="searchFields.origin" placeholder="z. B. Berlin" maxlength="100"></label>
-        <label><span><i class="route-dot end"></i> Ziel</span><input name="destination" [(ngModel)]="searchFields.destination" placeholder="z. B. Leipzig" maxlength="100"></label>
+        <div class="route-fields">
+          <label><span><i class="route-dot start"></i> Start</span><input name="origin" [(ngModel)]="searchFields.origin" placeholder="z. B. Berlin" maxlength="100"></label>
+          <button type="button" class="button outline swap-route" (click)="swapRoute()" [disabled]="busy()" aria-label="Start und Ziel tauschen" title="Start und Ziel tauschen">
+            <span aria-hidden="true">⇄</span>
+          </button>
+          <label><span><i class="route-dot end"></i> Ziel</span><input name="destination" [(ngModel)]="searchFields.destination" placeholder="z. B. Leipzig" maxlength="100"></label>
+        </div>
         <label><span>Datum</span><input type="date" name="date" [(ngModel)]="searchFields.date" [min]="today"></label>
         <button type="submit" class="button primary" [disabled]="busy()">Fahrten suchen</button>
       </form>
