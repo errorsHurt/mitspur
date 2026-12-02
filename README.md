@@ -22,6 +22,10 @@ podman compose -p ki-projekt down
 
 Der Aufruf soll `podman-ready` zurückgeben. Fehler im laufenden Dienst kannst du mit `podman compose -p ki-projekt logs preview` untersuchen.
 
+## Automatischer Funktionstest
+
+`python scripts/smoke.py` baut und startet den Testcontainer, prüft die HTTP-Antwort und fährt den Container anschließend wieder herunter. Der Test nutzt standardmäßig Port `18082` und das Compose-Projekt `ki-projekt-smoke`.
+
 ## Mit einem Coding-Agenten arbeiten
 
 1. Öffne diesen Ordner als Arbeitsordner des Agenten und lass ihn [AGENTS.md](AGENTS.md) lesen.
