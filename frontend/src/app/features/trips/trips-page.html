@@ -1,0 +1,67 @@
+@if (booking(); as trip) {
+  <div class="page-heading back-heading">
+    <button class="button outline small" (click)="backToTrips.emit()">Alle meine Fahrten</button>
+    <h1>{{ trip.ride.origin }} · {{ trip.ride.destination }}</h1><p>{{ dateLabel(trip.ride.date) }}@if (trip.ride.departureTime) { · {{ timeLabel(trip.ride.departureTime) }} Uhr } · {{ status(trip.status) }}</p>
+  </div>
+  <div class="form-layout chat-layout">
+    <section class="surface form-section chat">
+      <h2>Chat mit {{ counterparty(trip).name }}</h2>
+      <div class="chat-messages" role="log" aria-live="polite">
+        @if (messages().length === 0) { <p class="muted">Hier könnt ihr Treffpunkt, Gepäck und weitere Fragen klären.</p> }
+        @for (message of messages(); track message.id) {
+          <p class="bubble" [class.mine]="message.senderId === user()?.id">{{ message.body }}<small>{{ message.sentAt | date:'HH:mm' }}</small></p>
+        }
+      </div>
+      @if (trip.canCancel) {
+        <form class="chat-send" (ngSubmit)="messageSent.emit()">
+          <input name="chat" aria-label="Nachricht" placeholder="Nachricht schreiben" [ngModel]="chatText()" (ngModelChange)="chatTextChange.emit($event)" maxlength="2000">
+          <button type="submit" class="button primary" [disabled]="busy() || !chatText().trim()">Senden</button>
+        </form>
+      }
+    </section>
+    <aside class="surface form-section">
+      <h2>Buchungsdetails</h2>
+      <p>{{ trip.seats }} {{ trip.seats === 1 ? 'Platz' : 'Plätze' }} · <strong>{{ money(trip.totalCents) }}</strong></p>
+      <ul class="luggage">
+        @for (item of luggageOptions; track item.key) { <li>{{ item.label }} <strong>{{ trip.luggage[item.key] }}</strong></li> }
+      </ul>
+      @if (trip.role === 'driver' && trip.status === 'requested' && trip.canCancel) {
+        <button type="button" class="button primary" (click)="responseRequested.emit('accept')" [disabled]="busy()">Anfrage annehmen</button>
+        <button type="button" class="button outline" (click)="responseRequested.emit('decline')" [disabled]="busy()">Ablehnen</button>
+      }
+      @if (trip.role === 'passenger' && trip.status === 'accepted' && trip.canCancel) {
+        <div class="payment">
+          <h3>SEPA-Testzahlung</h3><p class="muted">Die Zahlung wird simuliert. Es werden keine Bankdaten benötigt.</p>
+          <label class="check"><input type="checkbox" [ngModel]="consent()" (ngModelChange)="consentChange.emit($event)"> Ich bestätige das Testmandat.</label>
+          <button type="button" class="button primary" (click)="checkoutRequested.emit()" [disabled]="busy() || !consent()">Verbindlich buchen · {{ money(trip.totalCents) }}</button>
+        </div>
+      }
+      @if (trip.payment) { <p class="muted">Testzahlung über {{ money(trip.payment.amountCents) }}</p> }
+      @if (trip.refund) { <p class="feedback success">Testerstattung: {{ money(trip.refund.amountCents) }}</p> }
+      @if (trip.canCancel) {
+        @if (trip.role === 'passenger' && trip.payment) { <p class="muted">Am Abfahrtstag und am Vortag erhältst du 50 % zurück. Bis zwei Kalendertage vorher wird der volle Betrag erstattet.</p> }
+        <button type="button" class="button danger outline" (click)="cancellationRequested.emit(trip)" [disabled]="busy()">{{ trip.status === 'booked' ? 'Buchung stornieren' : 'Anfrage stornieren' }}</button>
+      }
+    </aside>
+  </div>
+} @else {
+  <div class="page-heading"><h1>Meine Fahrten</h1><p>Hier findest du deine Angebote, Anfragen, Buchungen und Chats.</p></div>
+  <section class="surface form-section listing">
+    <div class="section-heading"><h2>Anfragen und Buchungen</h2></div>
+    @if (bookings().length === 0) { <p class="muted">Du hast bisher keine Anfragen oder Buchungen.</p> }
+    @for (item of bookings(); track item.id) {
+      <button class="row-button" (click)="bookingSelected.emit(item)">
+        <span><strong>{{ item.ride.origin }} · {{ item.ride.destination }}</strong><small>{{ dateLabel(item.ride.date) }}@if (item.ride.departureTime) { · {{ timeLabel(item.ride.departureTime) }} Uhr } · {{ counterparty(item).name }} · {{ item.seats }} {{ item.seats === 1 ? 'Platz' : 'Plätze' }}</small></span>
+        <span class="date-tag">{{ status(item.status) }}</span>
+      </button>
+    }
+  </section>
+  <section class="surface form-section listing">
+    <div class="section-heading"><h2>Meine Angebote</h2><button class="button primary small" (click)="offerRequested.emit()">Fahrt anbieten</button></div>
+    @if (ownedRides().length === 0) { <p class="muted">Du hast bisher keine Fahrt angeboten.</p> }
+    @for (ride of ownedRides(); track ride.id) {
+      <div class="owned-row"><span><strong>{{ ride.origin }} · {{ ride.destination }}</strong><small>{{ dateLabel(ride.date) }}@if (ride.departureTime) { · {{ timeLabel(ride.departureTime) }} Uhr } · {{ ride.status === 'open' ? ride.availableSeats + ' freie Plätze' : 'Abgesagt' }}</small></span>
+        @if (ride.status === 'open' && ride.date >= today()) { <button class="button outline small danger" (click)="rideCancellationRequested.emit(ride)">Fahrt absagen</button> }</div>
+    }
+  </section>
+}

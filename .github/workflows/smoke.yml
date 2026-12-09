@@ -1,28 +1,112 @@
-name: Anwendungstest
-
+name: Quality and release
 on:
   pull_request:
   push:
     branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
-
+concurrency:
+  group: mitspur-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  integration:
+  quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Anwendung und Testdatenbank starten
-        run: docker compose -p mitspur-ci up -d --build
-      - name: PWA und Buchungsablauf prüfen
-        run: python3 scripts/verify_api.py
-      - name: Logs bei Fehler ausgeben
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - name: Install checksum-pinned security tools
+        run: bash scripts/install-scanners.sh
+      - name: Secret scan (full history and checkout)
+        run: |
+          .tools/gitleaks git --redact --no-banner --log-opts=--all .
+          git ls-files -z | tar --null -T - -cf /tmp/source.tar
+          mkdir /tmp/mitspur-source
+          tar -xf /tmp/source.tar -C /tmp/mitspur-source
+          .tools/gitleaks dir --redact --no-banner /tmp/mitspur-source
+      - name: Frontend dependency security gate
+        run: |
+          npm ci --prefix frontend --no-fund
+          npm audit --prefix frontend --audit-level=high
+          npm ci --prefix e2e --no-fund
+          npm audit --prefix e2e --audit-level=high
+      - name: Strict type checking and production build
+        run: |
+          cd frontend
+          npx tsc --noEmit
+          npm run build
+      - name: Deployment safety tests and syntax
+        run: |
+          python3 -m unittest discover -s deploy/tests -v
+          bash -n scripts/install-scanners.sh
+          sh -n deploy/install.sh deploy/appctl
+          shellcheck deploy/install.sh deploy/appctl scripts/install-scanners.sh
+          git diff --check
+          APP_IMAGE=ghcr.io/errorshurt/mitspur@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa POSTGRES_IMAGE=docker.io/library/postgres@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb POSTGRES_PASSWORD=validation-placeholder APP_ORIGIN=https://mitspur.lab docker compose -f deploy/compose.yaml config --quiet
+      - name: Build one application image
+        run: |
+          docker build --pull -f Containerfile --build-arg REVISION="$GITHUB_SHA" --build-arg SCHEMA_HASH="$(python3 scripts/schema_hash.py)" -t mitspur-ci:local .
+      - name: Container and dependency security gates
+        run: |
+          .tools/trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 mitspur-ci:local
+      - name: Run isolated API integration stack
+        run: |
+          docker compose -p mitspur-ci -f compose.yaml -f compose.ci.yaml up -d --no-build --wait --wait-timeout 180
+          python3 scripts/verify_api.py
+      - name: Browser smoke (desktop and mobile)
+        run: |
+          cd e2e
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Save tested image for release job
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker save mitspur-ci:local -o /tmp/mitspur-image.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: tested-image
+          path: /tmp/mitspur-image.tar
+          retention-days: 1
+      - name: Failure diagnostics
         if: failure()
-        run: docker compose -p mitspur-ci logs
-      - name: Testumgebung entfernen
+        run: docker compose -p mitspur-ci -f compose.yaml -f compose.ci.yaml logs --tail 100
+      - name: Remove only isolated CI stack
         if: always()
-        run: docker compose -p mitspur-ci down --volumes
+        run: docker compose -p mitspur-ci -f compose.yaml -f compose.ci.yaml down --volumes
+  release:
+    needs: quality
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: tested-image
+          path: /tmp
+      - name: Publish tested image; promote candidate last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || { echo 'Superseded main commit; no publication'; exit 0; }
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker load -i /tmp/mitspur-image.tar
+          docker tag mitspur-ci:local "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          docker tag mitspur-ci:local "$image:candidate"
+          docker push "$image:candidate"
+          docker logout ghcr.io

@@ -9,12 +9,15 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS rides (
     id UUID PRIMARY KEY, driver_id UUID NOT NULL REFERENCES accounts(id),
     origin TEXT NOT NULL, destination TEXT NOT NULL, departure DATE NOT NULL,
+    departure_time TIME, arrival_time TIME,
     pickup TEXT NOT NULL, dropoff TEXT NOT NULL, description TEXT NOT NULL,
     distance_km NUMERIC NOT NULL, consumption NUMERIC NOT NULL, fuel_price NUMERIC NOT NULL,
     seats INTEGER NOT NULL CHECK (seats BETWEEN 1 AND 8),
     features TEXT[] NOT NULL, seat_cents INTEGER NOT NULL CHECK (seat_cents >= 0),
     status TEXT NOT NULL CHECK (status IN ('open', 'cancelled'))
 );
+ALTER TABLE rides ADD COLUMN IF NOT EXISTS departure_time TIME;
+ALTER TABLE rides ADD COLUMN IF NOT EXISTS arrival_time TIME;
 CREATE INDEX IF NOT EXISTS rides_departure_idx ON rides (departure);
 CREATE TABLE IF NOT EXISTS bookings (
     id UUID PRIMARY KEY, ride_id UUID NOT NULL REFERENCES rides(id), passenger_id UUID NOT NULL REFERENCES accounts(id),

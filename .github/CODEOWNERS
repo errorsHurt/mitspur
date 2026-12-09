@@ -1,0 +1,4 @@
+* @errorsHurt
+/deploy/ @errorsHurt
+/.github/ @errorsHurt
+/backend/src/main/resources/schema.sql @errorsHurt

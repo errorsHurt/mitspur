@@ -1,22 +1,4 @@
-<header class="site-header">
-  <div class="shell header-inner">
-    <button class="brand" type="button" (click)="go('search')" aria-label="Mitspur Startseite"><span class="brand-icon" aria-hidden="true"><i></i><i></i></span><span>mitspur<span class="brand-period">.</span></span></button>
-    <nav aria-label="Hauptnavigation">
-      <button [class.current]="page() === 'search'" (click)="go('search')">Fahrt finden</button>
-      <button [class.current]="page() === 'trips'" (click)="go('trips')">Meine Fahrten</button>
-    </nav>
-    <div class="header-actions">
-      <button class="button small outline header-offer" (click)="go('offer')"><span aria-hidden="true">+</span> Fahrt anbieten</button>
-      @if (user(); as person) {
-        <button class="avatar account-avatar" aria-label="Mein Profil" (click)="go('profile')">
-          @if (person.photo) { <img [src]="person.photo" alt=""> } @else { {{ initials(person.name) }} }
-        </button>
-      } @else {
-        <button class="button small primary" (click)="go('profile')">Anmelden</button>
-      }
-    </div>
-  </div>
-</header>
+<mitspur-header [page]="page()" [user]="user()" (navigate)="go($event)" />
 
 <main class="shell main">
   @if (activeError() && !showAuth()) { <p class="feedback error" role="alert">{{ activeError() }}</p> }
@@ -24,232 +6,44 @@
 
   @switch (page()) {
     @case ('search') {
-      <section class="hero">
-        <div class="hero-copy">
-          <h1>Gemeinsam<br>weiterkommen<span>.</span></h1>
-          <p>Finde eine Mitfahrgelegenheit oder biete freie Plätze an. Ihr teilt euch die Spritkosten.</p>
-        </div>
-        <div class="route-art" aria-hidden="true">
-          <div class="map-grid"></div><div class="map-path"></div><div class="map-route top"></div><div class="map-route middle"></div>
-          <div class="map-route bottom"></div><span class="map-point origin"></span><span class="map-point destination"></span>
-          <div class="map-label first">START</div><div class="map-label second">ZIEL</div>
-        </div>
-      </section>
-      <form class="search-panel" (ngSubmit)="search()" aria-label="Fahrtsuche">
-        <div class="route-fields">
-          <label><span><i class="route-dot start"></i> Start</span><input name="origin" [(ngModel)]="searchFields.origin" placeholder="z. B. Berlin" maxlength="100"></label>
-          <button type="button" class="button outline swap-route" (click)="swapRoute()" [disabled]="busy()" aria-label="Start und Ziel tauschen" title="Start und Ziel tauschen">
-            <span aria-hidden="true">⇄</span>
-          </button>
-          <label><span><i class="route-dot end"></i> Ziel</span><input name="destination" [(ngModel)]="searchFields.destination" placeholder="z. B. Leipzig" maxlength="100"></label>
-        </div>
-        <label><span>Datum</span><input type="date" name="date" [(ngModel)]="searchFields.date" [min]="today"></label>
-        <button type="submit" class="button primary" [disabled]="busy()">Fahrten suchen</button>
-      </form>
-
-      <section class="results" aria-labelledby="results-title">
-        <div class="section-heading">
-          <div><h2 id="results-title">{{ searched() ? 'Suchergebnisse' : 'Fahrten entdecken' }}</h2>
-          <p>{{ rides().length }} {{ rides().length === 1 ? 'verfügbare Fahrt' : 'verfügbare Fahrten' }}</p></div>
-          @if (searched()) { <button class="button outline small" (click)="resetSearch()">Filter zurücksetzen</button> }
-        </div>
-        @if (loading()) { <p class="empty" role="status">Fahrten werden geladen …</p> }
-        @else if (rides().length === 0) { <p class="empty">Keine passenden Fahrten gefunden. Ändere Start, Ziel oder Datum.</p> }
-        @else {
-          <div class="cards">
-            @for (ride of rides(); track ride.id) {
-              <article class="ride-card">
-                <div class="ride-card-top"><span class="date-tag">{{ dateLabel(ride.date) }}</span><span class="seats">{{ ride.availableSeats }} {{ ride.availableSeats === 1 ? 'Platz frei' : 'Plätze frei' }}</span></div>
-                <div class="route-list">
-                  <div><strong>{{ ride.origin }}</strong>@if (ride.pickup) { <small>{{ ride.pickup }}</small> }</div>
-                  <div><strong>{{ ride.destination }}</strong>@if (ride.dropoff) { <small>{{ ride.dropoff }}</small> }</div>
-                </div>
-                <div class="tags">@for (item of ride.features; track item) { <span>{{ feature(item) }}</span> }</div>
-                <div class="ride-card-bottom">
-                  <div class="person"><span class="avatar route-avatar">@if (ride.driver.photo) { <img [src]="ride.driver.photo" alt=""> } @else { {{ initials(ride.driver.name) }} }</span><span><strong>{{ ride.driver.name }}</strong><small>{{ ride.distanceKm }} km</small></span></div>
-                  <div class="fare"><strong>{{ money(ride.seatCents) }}</strong><small>pro Platz</small></div>
-                </div>
-                <button class="button outline card-action" (click)="pickRide(ride)">Fahrt ansehen</button>
-              </article>
-            }
-          </div>
-        }
-      </section>
+      <mitspur-search-page
+        [rides]="rides()" [loading]="loading()" [busy]="busy()" [searched]="searched()" [today]="today"
+        [activeError]="activeError() || rideSearch.error()" [searchFields]="searchFields" [recentSearches]="recentSearches()"
+        (searchFieldsChange)="searchFields = $event" (searchedChange)="searched.set($event)"
+        (searchRequested)="search($event)" (searchRetried)="retrySearch()" (searchReset)="resetSearch()"
+        (rideSelected)="pickRide($event)" (offerRequested)="go('offer')" />
     }
     @case ('offer') {
-      <div class="page-heading"><h1>Fahrt anbieten</h1><p>Trage deine Route ein und teile die geschätzten Spritkosten.</p></div>
-      <form class="form-layout" (ngSubmit)="publish()">
-        <div class="surface form-section">
-          <h2>Strecke und Plätze</h2>
-          <div class="fields">
-            <label>Start<input name="offerOrigin" [(ngModel)]="offer.origin" placeholder="Stadt oder Ort" maxlength="100" required></label>
-            <label>Ziel<input name="offerDestination" [(ngModel)]="offer.destination" placeholder="Stadt oder Ort" maxlength="100" required></label>
-            <label>Treffpunkt <span class="optional">(optional)</span><input name="pickup" [(ngModel)]="offer.pickup" placeholder="z. B. Hauptbahnhof" maxlength="100"></label>
-            <label>Ausstieg <span class="optional">(optional)</span><input name="dropoff" [(ngModel)]="offer.dropoff" placeholder="z. B. Zentrum" maxlength="100"></label>
-            <label>Datum<input type="date" name="offerDate" [(ngModel)]="offer.date" [min]="today" required></label>
-            <label>Freie Mitfahrplätze<input type="number" name="offerSeats" min="1" [max]="offer.features.includes('two_seater') ? 1 : 8" [(ngModel)]="offer.seats" required></label>
-          </div>
-          <h2>Auto und Beschreibung</h2>
-          <fieldset class="feature-list"><legend>Fahrzeugmerkmale</legend>
-            @for (item of featureOptions; track item.id) {
-              <label class="feature-option"><input type="checkbox" [checked]="offer.features.includes(item.id)" (change)="chooseFeature(item.id)"> {{ item.label }}</label>
-            }
-          </fieldset>
-          <label>Beschreibung <span class="optional">(optional)</span><textarea name="description" rows="4" [(ngModel)]="offer.description" maxlength="2000" placeholder="Was möchtest du Mitfahrenden vorab sagen?"></textarea></label>
-        </div>
-        <aside class="surface form-section fare-section">
-          <h2>Spritkosten pro Platz</h2>
-          <p class="muted">Die geschätzten Spritkosten werden auf alle angebotenen Plätze und deinen eigenen Platz verteilt.</p>
-          <label>Streckenlänge (km)<input type="number" name="distance" min="1" max="15000" step="0.1" [(ngModel)]="offer.distanceKm" required></label>
-          <label>Durchschnittsverbrauch (l/100 km)<input type="number" name="consumption" min="0.1" max="60" step="0.1" [(ngModel)]="offer.consumption" required></label>
-          <label>Kraftstoffpreis (€/l)<input type="number" name="fuelPrice" min="0.01" max="20" step="0.001" [(ngModel)]="offer.fuelPrice" required></label>
-          <div class="fare-summary"><span>Vorschau</span><strong>{{ money(estimate()) }}</strong></div>
-          <button type="submit" class="button primary" [disabled]="busy()">Fahrt veröffentlichen</button>
-        </aside>
-      </form>
+      <mitspur-offer-page [offer]="offer" [today]="today" [busy]="busy()"
+        (offerChange)="offer = $event" (publishRequested)="publish()" />
     }
     @case ('trips') {
-      @if (booking(); as trip) {
-        <div class="page-heading back-heading"><button class="button outline small" (click)="booking.set(null)">Alle meine Fahrten</button>
-          <h1>{{ trip.ride.origin }} · {{ trip.ride.destination }}</h1><p>{{ dateLabel(trip.ride.date) }} · {{ status(trip.status) }}</p>
-        </div>
-        <div class="form-layout chat-layout">
-          <section class="surface form-section chat">
-            <h2>Chat mit {{ counterparty(trip).name }}</h2>
-            <div class="chat-messages" role="log" aria-live="polite">
-              @if (messages().length === 0) { <p class="muted">Hier könnt ihr Treffpunkt, Gepäck und weitere Fragen klären.</p> }
-              @for (message of messages(); track message.id) {
-                <p class="bubble" [class.mine]="message.senderId === user()?.id">{{ message.body }}<small>{{ message.sentAt | date:'HH:mm' }}</small></p>
-              }
-            </div>
-            @if (trip.canCancel) {
-              <form class="chat-send" (ngSubmit)="sendMessage()">
-                <input name="chat" aria-label="Nachricht" placeholder="Nachricht schreiben" [(ngModel)]="chatText" maxlength="2000">
-                <button type="submit" class="button primary" [disabled]="busy() || !chatText.trim()">Senden</button>
-              </form>
-            }
-          </section>
-          <aside class="surface form-section">
-            <h2>Buchungsdetails</h2>
-            <p>{{ trip.seats }} {{ trip.seats === 1 ? 'Platz' : 'Plätze' }} · <strong>{{ money(trip.totalCents) }}</strong></p>
-            <ul class="luggage">
-              @for (item of luggageOptions; track item.key) { <li>{{ item.label }} <strong>{{ trip.luggage[item.key] }}</strong></li> }
-            </ul>
-            @if (trip.role === 'driver' && trip.status === 'requested' && trip.canCancel) {
-              <button class="button primary" (click)="respond('accept')" [disabled]="busy()">Anfrage annehmen</button>
-              <button class="button outline" (click)="respond('decline')" [disabled]="busy()">Ablehnen</button>
-            }
-            @if (trip.role === 'passenger' && trip.status === 'accepted' && trip.canCancel) {
-              <div class="payment">
-                <h3>SEPA-Testzahlung</h3><p class="muted">Die Zahlung wird simuliert. Es werden keine Bankdaten benötigt.</p>
-                <label class="check"><input type="checkbox" [(ngModel)]="consent"> Ich bestätige das Testmandat.</label>
-                <button class="button primary" (click)="checkout()" [disabled]="busy() || !consent">Verbindlich buchen · {{ money(trip.totalCents) }}</button>
-              </div>
-            }
-            @if (trip.payment) { <p class="muted">Testzahlung über {{ money(trip.payment.amountCents) }}</p> }
-            @if (trip.refund) { <p class="feedback success">Testerstattung: {{ money(trip.refund.amountCents) }}</p> }
-            @if (trip.canCancel) {
-              @if (trip.role === 'passenger' && trip.payment) { <p class="muted">Am Abfahrtstag und am Vortag erhältst du 50 % zurück. Bis zwei Kalendertage vorher wird der volle Betrag erstattet.</p> }
-              <button class="button danger outline" (click)="askCancel(trip)" [disabled]="busy()">{{ trip.status === 'booked' ? 'Buchung stornieren' : 'Anfrage stornieren' }}</button>
-            }
-          </aside>
-        </div>
-      } @else {
-        <div class="page-heading"><h1>Meine Fahrten</h1><p>Hier findest du deine Angebote, Anfragen, Buchungen und Chats.</p></div>
-        <section class="surface form-section listing">
-          <div class="section-heading"><h2>Anfragen und Buchungen</h2></div>
-          @if (bookings().length === 0) { <p class="muted">Du hast bisher keine Anfragen oder Buchungen.</p> }
-          @for (item of bookings(); track item.id) {
-            <button class="row-button" (click)="openBooking(item)">
-              <span><strong>{{ item.ride.origin }} · {{ item.ride.destination }}</strong><small>{{ dateLabel(item.ride.date) }} · {{ counterparty(item).name }} · {{ item.seats }} {{ item.seats === 1 ? 'Platz' : 'Plätze' }}</small></span>
-              <span class="date-tag">{{ status(item.status) }}</span>
-            </button>
-          }
-        </section>
-        <section class="surface form-section listing">
-          <div class="section-heading"><h2>Meine Angebote</h2><button class="button primary small" (click)="go('offer')">Fahrt anbieten</button></div>
-          @if (ownedRides().length === 0) { <p class="muted">Du hast bisher keine Fahrt angeboten.</p> }
-          @for (ride of ownedRides(); track ride.id) {
-            <div class="owned-row"><span><strong>{{ ride.origin }} · {{ ride.destination }}</strong><small>{{ dateLabel(ride.date) }} · {{ ride.status === 'open' ? ride.availableSeats + ' freie Plätze' : 'Abgesagt' }}</small></span>
-              @if (ride.status === 'open' && ride.date >= today) { <button class="button outline small danger" (click)="cancelRide(ride)">Fahrt absagen</button> }</div>
-          }
-        </section>
-      }
+      <mitspur-trips-page [booking]="booking()" [bookings]="bookings()" [ownedRides]="ownedRides()"
+        [messages]="messages()" [user]="user()" [today]="today" [busy]="busy()" [consent]="consent"
+        [chatText]="chatText" (consentChange)="consent = $event" (chatTextChange)="chatText = $event"
+        (backToTrips)="booking.set(null)" (bookingSelected)="openBooking($event)" (messageSent)="sendMessage()"
+        (responseRequested)="respond($event)" (checkoutRequested)="checkout()"
+        (cancellationRequested)="askCancel($event)" (rideCancellationRequested)="cancelRide($event)"
+        (offerRequested)="go('offer')" />
     }
     @case ('profile') {
-      <div class="page-heading"><h1>Mein Profil</h1><p>So sehen dich andere auf Mitspur.</p></div>
-      <form class="surface form-section profile-form" (ngSubmit)="saveProfile()">
-        <div class="profile-photo"><span class="avatar large">@if (profile.photo) { <img [src]="profile.photo" alt="Profilbild"> } @else { {{ initials(profile.name) }} }</span>
-          <label>Profilbild<input type="file" accept="image/png,image/jpeg,image/webp" (change)="photoChange($event)"></label>
-          @if (profile.photo) { <button type="button" class="button outline small" (click)="profile.photo = ''">Entfernen</button> }
-        </div>
-        <label>E-Mail<input type="email" [value]="user()?.email ?? ''" readonly></label>
-        <label>Anzeigename<input name="display" [(ngModel)]="profile.name" minlength="2" maxlength="60" required></label>
-        <label>Über mich<textarea name="bio" rows="4" [(ngModel)]="profile.bio" maxlength="600" placeholder="Erzähle etwas über dich."></textarea></label>
-        <div class="actions"><button type="submit" class="button primary" [disabled]="busy()">Profil speichern</button>
-          <button type="button" class="button outline" (click)="logout()" [disabled]="busy()">Abmelden</button></div>
-      </form>
+      <mitspur-profile-page [user]="user()" [profile]="profile" [busy]="busy()"
+        (profileChange)="profile = $event" (saveRequested)="saveProfile()" (logoutRequested)="logout()"
+        (photoChanged)="photoChange($event)" />
     }
   }
 </main>
 
 <footer class="site-footer"><div class="shell"><span>Mitspur</span><button class="plain" (click)="install()">App installieren</button></div></footer>
-<div class="mobile-nav"><button [class.current]="page() === 'search'" (click)="go('search')">Fahrt finden</button><button [class.current]="page() === 'offer'" (click)="go('offer')">Fahrt anbieten</button><button [class.current]="page() === 'trips'" (click)="go('trips')">Meine Fahrten</button></div>
+<mitspur-mobile-nav [page]="page()" (navigate)="go($event)" />
 
-@if (selectedRide(); as ride) {
-  <div class="overlay" (click)="selectedRide.set(null)"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="ride-dialog" (click)="$event.stopPropagation()">
-    <div class="dialog-head"><span class="date-tag">{{ dateLabel(ride.date) }}</span><button class="close" aria-label="Schließen" (click)="selectedRide.set(null)">×</button></div>
-    <h2 id="ride-dialog">{{ ride.origin }} · {{ ride.destination }}</h2>
-    <p class="muted">{{ ride.driver.name }} · {{ ride.distanceKm }} km · {{ money(ride.seatCents) }} pro Platz</p>
-    @if (ride.driver.bio) { <p class="muted">{{ ride.driver.bio }}</p> }
-    <div class="tags">@for (item of ride.features; track item) { <span>{{ feature(item) }}</span> }</div>
-    @if (ride.description) { <p class="trip-description">{{ ride.description }}</p> }
-    <form class="dialog-form" (ngSubmit)="requestRide(ride)">
-      <label>Plätze<input type="number" min="1" [max]="ride.availableSeats" name="seats" [(ngModel)]="seats" required></label>
-      <fieldset><legend>Gepäck pro Buchung</legend><div class="luggage-fields">
-        @for (item of luggageOptions; track item.key) {
-          <label>{{ item.label }}<input type="number" min="0" max="20" [name]="item.key" [(ngModel)]="luggage[item.key]" required></label>
-        }
-      </div></fieldset>
-      @if (activeError() && !showAuth()) { <p class="feedback error" role="alert">{{ activeError() }}</p> }
-      <div class="fare-summary"><span>Gesamt bei Buchung</span><strong>{{ money(ride.seatCents * seats) }}</strong></div>
-      @if (ride.driver.id === user()?.id) { <p class="muted">Das ist dein eigenes Angebot.</p> }
-      @else { <button type="submit" class="button primary" [disabled]="busy()">Fahrt anfragen</button><p class="muted">Nach der Anfrage könnt ihr euch im Chat abstimmen.</p> }
-    </form>
-  </section></div>
-}
-
-@if (showAuth()) {
-  <div class="overlay auth-overlay" (click)="showAuth.set(false)"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="auth-dialog" (click)="$event.stopPropagation()">
-    <div class="dialog-head"><h2 id="auth-dialog">{{ register ? 'Konto erstellen' : 'Anmelden' }}</h2><button class="close" aria-label="Schließen" (click)="showAuth.set(false)">×</button></div>
-    <form class="dialog-form" (ngSubmit)="authenticate()">
-      @if (register) { <label>Anzeigename<input name="name" [(ngModel)]="credentials.name" autocomplete="nickname" minlength="2" maxlength="60" required></label> }
-      <label>E-Mail-Adresse<input name="email" type="email" [(ngModel)]="credentials.email" autocomplete="email" required></label>
-      <label>Passwort<input name="password" type="password" [(ngModel)]="credentials.password" [attr.autocomplete]="register ? 'new-password' : 'current-password'" [minlength]="register ? 10 : 1" maxlength="128" required></label>
-      @if (activeError()) { <p class="feedback error" role="alert">{{ activeError() }}</p> }
-      <button type="submit" class="button primary" [disabled]="busy()">{{ register ? 'Konto erstellen' : 'Anmelden' }}</button>
-      <button type="button" class="plain" (click)="register = !register; activeError.set('')">{{ register ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen' }}</button>
-    </form>
-    @if (demo()) {
-      <div class="demo"><h3>Demo-Konten</h3><div class="actions">
-        <button class="button outline small" (click)="demoLogin('alex')" [disabled]="busy()">Alex · Mitfahren</button>
-        <button class="button outline small" (click)="demoLogin('lea')" [disabled]="busy()">Lea · Anbieten</button>
-      </div></div>
-    }
-  </section></div>
-}
-
-@if (confirmAction; as action) {
-  <div class="overlay" (click)="confirmAction = null"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title" (click)="$event.stopPropagation()">
-    <h2 id="confirm-title">{{ action.title }}</h2><p>{{ action.body }}</p>
-    <div class="actions"><button class="button outline" (click)="confirmAction = null">Zurück</button><button class="button primary" (click)="confirm()">Bestätigen</button></div>
-  </section></div>
-}
-
-@if (installHelp()) {
-  <div class="overlay" (click)="installHelp.set(false)"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="install-title" (click)="$event.stopPropagation()">
-    <div class="dialog-head"><h2 id="install-title">Mitspur installieren</h2><button class="close" aria-label="Schließen" (click)="installHelp.set(false)">×</button></div>
-    <p><strong>iPhone</strong> Öffne die App in Safari. Tippe auf Teilen und „Zum Home-Bildschirm“.</p>
-    <p><strong>Android</strong> Öffne das Menü in Chrome und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>
-  </section></div>
-}
+<mitspur-ride-details-dialog [ride]="selectedRide()" [userId]="user()?.id ?? null" [busy]="busy()"
+  [activeError]="activeError()" [seats]="seats" [luggage]="luggage"
+  (close)="closeRideDialog()" (request)="requestRide($event)" (seatsChange)="seats = $event"
+  (luggageChange)="luggage = $event" />
+<mitspur-auth-dialog [open]="showAuth()" [busy]="busy()" [demo]="demo()" [activeError]="activeError()"
+  [register]="register" [credentials]="credentials" (registerChange)="setRegister($event)"
+  (credentialsChange)="credentials = $event" (close)="closeAuthDialog()"
+  (authenticate)="authenticate()" (demoLogin)="demoLogin($event)" />
+<mitspur-confirmation-dialog [action]="confirmAction" (close)="closeConfirmation()" (confirm)="confirm()" />
+<mitspur-install-help-dialog [open]="installHelp()" (close)="closeInstallHelp()" />

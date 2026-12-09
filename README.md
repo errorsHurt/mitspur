@@ -25,6 +25,16 @@ Remove-Item Env:APP_PORT, Env:APP_ORIGIN
 - `backend/` enthält Quarkus, Java 21, REST und PostgreSQL. `mvn quarkus:dev` startet die API, wenn die Datenbank erreichbar ist. Ohne Compose sind `JDBC_URL`, `POSTGRES_USER` und `POSTGRES_PASSWORD` konfigurierbar. Für den Angular-Entwicklungsserver setze zusätzlich `APP_ORIGIN=http://localhost:4200`.
 - Im lokalen Container serviert Quarkus den separat gebauten Angular-Client unter derselben Origin. Die API arbeitet unter `/api`. Anmeldedaten liegen ausschließlich im Backend.
 
+### Entwicklung mit Live Reload
+
+Für die tägliche Entwicklung startet `compose.dev.yaml` Angular, Quarkus und PostgreSQL als getrennte Container mit eingebundenem Quellcode. In der WSL-Shell im Projektordner:
+
+```sh
+podman compose -p mitspur-dev -f compose.dev.yaml up
+```
+
+Die App läuft unter http://localhost:4200 und die API unter http://localhost:8080. Angular baut bei Dateiänderungen neu und lädt die Seite live nach. Quarkus `quarkus:dev` lädt Java- und Ressourcenänderungen beim nächsten API-Aufruf neu. Der Angular-Dateiwächter fragt Änderungen im Sekundentakt ab, damit Bind-Mounts unter WSL erkannt werden. Die Datenbank und Build-Caches bleiben in eigenen Podman-Volumes erhalten. Zum Beenden im Vordergrund-Terminal `Ctrl+C`, zum Starten im Hintergrund `podman compose -p mitspur-dev -f compose.dev.yaml up -d` und zum Stoppen `podman compose -p mitspur-dev -f compose.dev.yaml down`. `down -v` löscht zusätzlich die lokale Entwicklungsdatenbank.
+
 ## Preis und Ablauf
 
 Der feste Platzpreis beträgt `Kilometer × Verbrauch in l/100 km × €/l ÷ 100 ÷ (angebotene Plätze + Fahrerplatz)`, abgerundet auf ganze Cent. Ein Teil der Kosten bleibt so beim Fahrer. Die Strecke und der Kraftstoffpreis werden zunächst manuell eingegeben.
@@ -49,3 +59,13 @@ Der vollständige Test baut einen separaten Podman-Stack und prüft das Manifest
 ## Aktueller Umfang
 
 Anmeldung per E-Mail und Passwort, Profil, beide Rollen und der simulierte Zahlungsablauf sind Teil des ersten Stands. Passkeys und 2FA hängen von der Auswahl des Authentifizierungsdienstes ab. Öffentliche Bereitstellung und Geräteprüfung auf iOS und Android sind eigene Schritte.
+
+## CLI-first Plattform
+
+Die Anwendung bleibt Angular + Quarkus + PostgreSQL. Die vorbereitete CI testet und scannt ein gemeinsames App-Image und veroeffentlicht erfolgreiche Main-Versionen in GHCR. Der Wyse ist bislang nur lesend untersucht; Installation und automatischer Betrieb sind noch nicht aktiviert.
+
+- [Aktueller Bootstrap-Bericht](docs/bootstrap-report.md)
+- [CLI-Entwicklung](docs/development.md) und [Agent-Regeln](AGENTS.md)
+- [Architektur](docs/architecture.md), [Anforderungen](docs/requirements.md), [Roadmap](docs/roadmap.md)
+- [Deployment](docs/deployment.md), [Infrastruktur und VPN](docs/infrastructure.md)
+- [Sicherheit](docs/security.md), [Runbook](docs/runbook.md), [Fehlerbehebung](docs/troubleshooting.md)

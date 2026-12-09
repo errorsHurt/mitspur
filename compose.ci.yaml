@@ -1,0 +1,3 @@
+services:
+  preview:
+    image: mitspur-ci:local

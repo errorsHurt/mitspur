@@ -1,0 +1,12 @@
+<div class="page-heading"><h1>Mein Profil</h1><p>So sehen dich andere auf Mitspur.</p></div>
+<form class="surface form-section profile-form" (ngSubmit)="saveRequested.emit()">
+  <div class="profile-photo"><span class="avatar large">@if (profile().photo) { <img [src]="profile().photo" alt="Profilbild"> } @else { {{ initials(profile().name) }} }</span>
+    <label>Profilbild<input type="file" accept="image/png,image/jpeg,image/webp" (change)="photoChanged.emit($event)"></label>
+    @if (profile().photo) { <button type="button" class="button outline small" (click)="removePhoto()">Entfernen</button> }
+  </div>
+  <label>E-Mail<input type="email" [value]="user()?.email ?? ''" readonly></label>
+  <label>Anzeigename<input name="display" [ngModel]="profile().name" (ngModelChange)="updateField('name', $event)" minlength="2" maxlength="60" required></label>
+  <label>Über mich<textarea name="bio" rows="4" [ngModel]="profile().bio" (ngModelChange)="updateField('bio', $event)" maxlength="600" placeholder="Erzähle etwas über dich."></textarea></label>
+  <div class="actions"><button type="submit" class="button primary" [disabled]="busy()">Profil speichern</button>
+    <button type="button" class="button outline" (click)="logoutRequested.emit()" [disabled]="busy()">Abmelden</button></div>
+</form>

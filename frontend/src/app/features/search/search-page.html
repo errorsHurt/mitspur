@@ -1,0 +1,77 @@
+@if (!searched()) {
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Gemeinsam<br>weiterkommen<span>.</span></h1>
+      <p>Finde eine Mitfahrgelegenheit oder biete freie Plätze an. Ihr teilt euch die Spritkosten.</p>
+    </div>
+    <div class="route-art" aria-hidden="true">
+      <div class="map-grid"></div><div class="map-path"></div><div class="map-route top"></div><div class="map-route middle"></div>
+      <div class="map-route bottom"></div><span class="map-point origin"></span><span class="map-point destination"></span>
+      <div class="map-label first">START</div><div class="map-label second">ZIEL</div>
+    </div>
+  </section>
+}
+<form class="search-panel" [class.search-panel-compact]="searched()" (ngSubmit)="search()" aria-label="Fahrtsuche" [attr.aria-busy]="busy()">
+  <div class="route-fields">
+    <label><span><i class="route-dot start"></i> Start <span class="optional">(optional)</span></span><input name="origin" [ngModel]="searchFields().origin" (ngModelChange)="updateField('origin', $event)" placeholder="z. B. Berlin" maxlength="100"></label>
+    <button type="button" class="button outline swap-route" (click)="swapRoute()" [disabled]="busy()" aria-label="Start und Ziel tauschen" title="Start und Ziel tauschen">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3-3m-3 3 3 3"/></svg>
+    </button>
+    <label><span><i class="route-dot end"></i> Ziel <span class="optional">(optional)</span></span><input name="destination" [ngModel]="searchFields().destination" (ngModelChange)="updateField('destination', $event)" placeholder="z. B. Leipzig" maxlength="100"></label>
+  </div>
+  <label><span>Datum <span class="optional">(optional)</span></span><input type="date" name="date" [ngModel]="searchFields().date" (ngModelChange)="updateField('date', $event)" [min]="today()"></label>
+  <button type="submit" class="button primary" [disabled]="busy()">{{ busy() ? 'Suche läuft …' : 'Fahrten suchen' }}</button>
+  <p class="search-help">Leere Start- oder Zielfelder erweitern die Suche auf andere Orte. Ohne Datum werden zukünftige Fahrten an allen Tagen berücksichtigt.</p>
+</form>
+
+<section class="results" aria-labelledby="results-title">
+  <div class="section-heading">
+    <div><h2 id="results-title">{{ searched() ? 'Suchergebnisse' : 'Fahrten entdecken' }}</h2>
+    @if (!loading()) { <p aria-live="polite" aria-atomic="true">{{ rides().length }} {{ rides().length === 1 ? 'verfügbare Fahrt' : 'verfügbare Fahrten' }}</p> }
+    @if (searched() && searchSummary()) { <p class="search-criteria">{{ searchSummary() }}</p> }</div>
+    <div class="section-actions">
+      @if (recentSearches().length) {
+        <details class="recent-searches">
+          <summary>Letzte Suchen <span>{{ recentSearches().length }}</span></summary>
+          <div class="recent-search-list" aria-label="Letzte Suchen">
+            @for (criteria of recentSearches(); track $index) {
+              <button type="button" class="recent-search-item" (click)="repeatSearch(criteria)">
+                <span>{{ recentSearchLabel(criteria) }}</span><small>Erneut suchen</small>
+              </button>
+            }
+          </div>
+        </details>
+      }
+      @if (searched() && rides().length > 0) { <button class="button outline small" (click)="resetSearch()">Suche zurücksetzen</button> }
+    </div>
+  </div>
+  @if (loading()) { <p class="empty" role="status">Fahrten werden geladen …</p> }
+  @else if (rides().length === 0 && activeError()) {
+    <div class="empty empty-state" role="status">
+      <div><strong>Fahrten konnten gerade nicht geladen werden.</strong><p>Prüfe deine Verbindung und versuche es noch einmal.</p></div>
+      <button type="button" class="button outline small" (click)="retrySearch()" [disabled]="busy()">Erneut versuchen</button>
+    </div>
+  }
+  @else if (rides().length === 0 && searched()) {
+    <div class="empty empty-state">
+      <div><strong>Keine passenden Fahrten gefunden.</strong><p>@if (searchSummary()) { Für {{ searchSummary() }} ist aktuell keine Fahrt verfügbar. } @else { Aktuell sind keine Fahrten verfügbar. }</p></div>
+      <div class="empty-actions">
+        @if (hasRouteFilter()) { <button type="button" class="button primary small" (click)="broadenRoute()" [disabled]="busy()">Alle Orte einbeziehen</button> }
+        @if (searchFields().date) { <button type="button" class="button outline small" (click)="searchWithoutDate()" [disabled]="busy()">Ohne Datum suchen</button> }
+        @if (!hasRouteFilter() && !searchFields().date) { <button type="button" class="button outline small" (click)="resetSearch()" [disabled]="busy()">Erneut suchen</button> }
+        <button type="button" class="plain" (click)="offerRequested.emit()">Fahrt anbieten</button>
+      </div>
+    </div>
+  }
+  @else if (rides().length === 0) {
+    <div class="empty empty-state">
+      <div><strong>Noch keine Fahrten veröffentlicht.</strong><p>Wenn du eine Strecke planst, kannst du sie hier anbieten.</p></div>
+      <button type="button" class="button primary small" (click)="offerRequested.emit()">Fahrt anbieten</button>
+    </div>
+  }
+  @else {
+    <div class="cards">
+      @for (ride of rides(); track ride.id) { <mitspur-ride-card [ride]="ride" (selected)="rideSelected.emit($event)" /> }
+    </div>
+  }
+</section>

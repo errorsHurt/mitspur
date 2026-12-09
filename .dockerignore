@@ -7,3 +7,12 @@ data
 .env
 .env.*
 npm-debug.log*
+
+.tools
+.test-results
+smoke
+docs
+.github
+deploy
+**/__pycache__
+**/*.dump

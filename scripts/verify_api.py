@@ -76,7 +76,7 @@ def run(base):
     today = date.fromisoformat(driver.call("/api/auth/session")["today"])
     fixture = {
         "origin": "Köln " + uuid4().hex[:8], "destination": "Düsseldorf",
-        "date": (today + timedelta(days=1)).isoformat(), "pickup": "Bahnhof", "dropoff": "",
+        "date": (today + timedelta(days=1)).isoformat(), "departureTime": "10:00", "arrivalTime": "11:30", "pickup": "Bahnhof", "dropoff": "",
         "description": "Platz für einen Koffer", "distanceKm": 100, "consumption": 6, "fuelPrice": 1.75,
         "seats": 1, "features": ["trunk_large", "non_smoking"],
     }

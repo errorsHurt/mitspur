@@ -1,0 +1,5 @@
+# Append after backup; validate complete Caddyfile before reload.
+mitspur.lab {
+    tls internal
+    reverse_proxy mitspur-app-1:8080
+}

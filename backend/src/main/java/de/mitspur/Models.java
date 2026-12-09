@@ -15,9 +15,11 @@ final class Models {
     record Credentials(String email, String password, String name) {}
     record ProfileEdit(String name, String bio, String photo) {}
     record DemoLogin(String account) {}
-    record Offer(String origin, String destination, String date, String pickup, String dropoff, String description,
+    record Offer(String origin, String destination, String date, String departureTime, String arrivalTime,
+                 String pickup, String dropoff, String description,
                  BigDecimal distanceKm, BigDecimal consumption, BigDecimal fuelPrice, Integer seats, List<String> features) {}
-    record Ride(UUID id, Profile driver, String origin, String destination, LocalDate date, String pickup,
+    record Ride(UUID id, Profile driver, String origin, String destination, LocalDate date, String departureTime,
+                String arrivalTime, String pickup,
                 String dropoff, String description, BigDecimal distanceKm, BigDecimal consumption,
                 BigDecimal fuelPrice, int seats, List<String> features, int seatCents, int availableSeats, String status) {}
     record Luggage(Integer carryOn, Integer largeCase, Integer backpack) {}

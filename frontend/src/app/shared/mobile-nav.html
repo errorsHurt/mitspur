@@ -1,0 +1,5 @@
+<div class="mobile-nav">
+  <button [class.current]="page() === 'search'" (click)="navigate.emit('search')">Fahrt finden</button>
+  <button [class.current]="page() === 'offer'" (click)="navigate.emit('offer')">Fahrt anbieten</button>
+  <button [class.current]="page() === 'trips'" (click)="navigate.emit('trips')">Meine Fahrten</button>
+</div>

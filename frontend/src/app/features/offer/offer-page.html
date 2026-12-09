@@ -1,0 +1,32 @@
+<div class="page-heading"><h1>Fahrt anbieten</h1><p>Trage deine Route ein und teile die geschätzten Spritkosten.</p></div>
+<form class="form-layout" (ngSubmit)="publishRequested.emit()">
+  <div class="surface form-section">
+    <h2>Strecke und Plätze</h2>
+    <div class="fields">
+      <label>Start<input name="offerOrigin" [ngModel]="offer().origin" (ngModelChange)="updateField('origin', $event)" placeholder="Stadt oder Ort" maxlength="100" required></label>
+      <label>Ziel<input name="offerDestination" [ngModel]="offer().destination" (ngModelChange)="updateField('destination', $event)" placeholder="Stadt oder Ort" maxlength="100" required></label>
+      <label>Treffpunkt <span class="optional">(optional)</span><input name="pickup" [ngModel]="offer().pickup" (ngModelChange)="updateField('pickup', $event)" placeholder="z. B. Hauptbahnhof" maxlength="100"></label>
+      <label>Ausstieg <span class="optional">(optional)</span><input name="dropoff" [ngModel]="offer().dropoff" (ngModelChange)="updateField('dropoff', $event)" placeholder="z. B. Zentrum" maxlength="100"></label>
+      <label>Datum<input type="date" name="offerDate" [ngModel]="offer().date" (ngModelChange)="updateField('date', $event)" [min]="today()" required></label>
+      <label>Abfahrtszeit<input type="time" name="departureTime" [ngModel]="offer().departureTime" (ngModelChange)="updateField('departureTime', $event)" required></label>
+      <label>Ankunftszeit <span class="optional">(optional)</span><input type="time" name="arrivalTime" [ngModel]="offer().arrivalTime" (ngModelChange)="updateField('arrivalTime', $event)"></label>
+      <label>Freie Mitfahrplätze<input type="number" name="offerSeats" min="1" [max]="offer().features.includes('two_seater') ? 1 : 8" [ngModel]="offer().seats" (ngModelChange)="updateField('seats', $event)" required></label>
+    </div>
+    <h2>Auto und Beschreibung</h2>
+    <fieldset class="feature-list"><legend>Fahrzeugmerkmale</legend>
+      @for (item of featureOptions; track item.id) {
+        <label class="feature-option"><input type="checkbox" [checked]="offer().features.includes(item.id)" (change)="chooseFeature(item.id)"> {{ item.label }}</label>
+      }
+    </fieldset>
+    <label>Beschreibung <span class="optional">(optional)</span><textarea name="description" rows="4" [ngModel]="offer().description" (ngModelChange)="updateField('description', $event)" maxlength="2000" placeholder="Was möchtest du Mitfahrenden vorab sagen?"></textarea></label>
+  </div>
+  <aside class="surface form-section fare-section">
+    <h2>Spritkosten pro Platz</h2>
+    <p class="muted">Die geschätzten Spritkosten werden auf alle angebotenen Plätze und deinen eigenen Platz verteilt.</p>
+    <label>Streckenlänge (km)<input type="number" name="distance" min="1" max="15000" step="0.1" [ngModel]="offer().distanceKm" (ngModelChange)="updateField('distanceKm', $event)" required></label>
+    <label>Durchschnittsverbrauch (l/100 km)<input type="number" name="consumption" min="0.1" max="60" step="0.1" [ngModel]="offer().consumption" (ngModelChange)="updateField('consumption', $event)" required></label>
+    <label>Kraftstoffpreis (€/l)<input type="number" name="fuelPrice" min="0.01" max="20" step="0.001" [ngModel]="offer().fuelPrice" (ngModelChange)="updateField('fuelPrice', $event)" required></label>
+    <div class="fare-summary"><span>Vorschau</span><strong>{{ money(estimate()) }}</strong></div>
+    <button type="submit" class="button primary" [disabled]="busy()">Fahrt veröffentlichen</button>
+  </aside>
+</form>

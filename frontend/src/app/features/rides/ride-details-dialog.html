@@ -1,0 +1,51 @@
+@if (ride(); as ride) {
+  <div class="overlay" (click)="close.emit()"><section class="dialog ride-dialog" role="dialog" aria-modal="true" aria-labelledby="ride-dialog" tabindex="-1" (click)="$event.stopPropagation()">
+    <div class="dialog-scroll">
+      <div class="dialog-head"><span class="ride-dialog-date">{{ dateLabel(ride.date) }}@if (ride.departureTime) { · {{ timeLabel(ride.departureTime) }} Uhr }</span><button class="close" aria-label="Schließen" (click)="close.emit()">×</button></div>
+      <h2 id="ride-dialog" tabindex="-1" data-dialog-initial-focus>{{ ride.origin }} <span class="route-arrow">→</span> {{ ride.destination }}</h2>
+      <div class="dialog-stops">
+        <div><span class="route-dot start"></span><span><strong>{{ ride.origin }}</strong><small>{{ ride.pickup || 'Treffpunkt wird abgestimmt' }}</small></span></div>
+        <div><span class="route-dot end"></span><span><strong>{{ ride.destination }}</strong><small>{{ ride.dropoff || 'Ausstieg wird abgestimmt' }}@if (ride.arrivalTime) { · {{ timeLabel(ride.arrivalTime) }} Uhr Ankunft }</small></span></div>
+      </div>
+      <div class="dialog-driver-price"><strong>{{ ride.driver.name }}</strong><span>{{ money(ride.seatCents) }} pro Platz</span></div>
+      @if (ride.driver.bio) { <p class="muted">{{ ride.driver.bio }}</p> }
+      <div class="tags">@for (item of ride.features; track item) { <span>{{ feature(item) }}</span> }</div>
+      @if (ride.description) { <p class="trip-description">{{ ride.description }}</p> }
+      <p class="available-seats" aria-live="polite">{{ ride.availableSeats }} {{ ride.availableSeats === 1 ? 'Platz' : 'Plätze' }} noch verfügbar</p>
+      <div class="quantity-field">
+        <span class="quantity-label" id="seat-count-label">Plätze auswählen</span>
+        <div class="seat-options" role="group" aria-labelledby="seat-count-label">
+          @for (count of seatOptions(); track count) {
+            <button type="button" class="seat-option" [class.selected]="seats() === count" [attr.aria-pressed]="seats() === count" (click)="seatsChange.emit(count)">
+              <span>{{ count }} {{ count === 1 ? 'Platz' : 'Plätze' }}</span><small>{{ money(ride.seatCents * count) }}</small>
+            </button>
+          }
+        </div>
+      </div>
+      <details class="luggage-details">
+        <summary><span>Gepäck hinzufügen</span><span class="luggage-summary">{{ luggageSummary() }}</span></summary>
+        <div class="luggage-fields">
+          @for (item of luggageOptions; track item.key) {
+            <div class="quantity-field">
+              <span class="quantity-label">{{ item.label }}</span>
+              <div class="quantity-control" role="group" [attr.aria-label]="item.label">
+                <button type="button" [attr.aria-label]="item.label + ' verringern'" [disabled]="luggage()[item.key] <= 0" (click)="adjustLuggage(item.key, -1)">−</button>
+                <output class="quantity-value" aria-live="polite">{{ luggage()[item.key] }}</output>
+                <button type="button" [attr.aria-label]="item.label + ' hinzufügen'" [disabled]="luggage()[item.key] >= 20" (click)="adjustLuggage(item.key, 1)">+</button>
+              </div>
+            </div>
+          }
+        </div>
+      </details>
+      @if (activeError()) { <p class="feedback error" role="alert">{{ activeError() }}</p> }
+    </div>
+    <div class="dialog-sticky-footer">
+      <div class="fare-summary"><span>Gesamtpreis</span><strong>{{ money(ride.seatCents * seats()) }}</strong></div>
+      @if (ride.driver.id === userId()) { <p class="muted">Das ist dein eigenes Angebot.</p> }
+      @else {
+        <button type="button" class="button primary" (click)="request.emit(ride)" [disabled]="busy()">Fahrt anfragen</button>
+        <p class="muted">Der Fahrer muss deine Anfrage zuerst annehmen. Danach könnt ihr offene Fragen im Chat klären. Verbindlich wird die Fahrt erst, wenn du die Buchung abschließt.</p>
+      }
+    </div>
+  </section></div>
+}

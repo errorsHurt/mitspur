@@ -1,0 +1,19 @@
+<header class="site-header">
+  <div class="shell header-inner">
+    <button class="brand" type="button" (click)="navigate.emit('search')" aria-label="Mitspur Startseite"><span class="brand-icon" aria-hidden="true"><i></i><i></i></span><span>mitspur<span class="brand-period">.</span></span></button>
+    <nav aria-label="Hauptnavigation">
+      <button [class.current]="page() === 'search'" (click)="navigate.emit('search')">Fahrt finden</button>
+      <button [class.current]="page() === 'trips'" (click)="navigate.emit('trips')">Meine Fahrten</button>
+    </nav>
+    <div class="header-actions">
+      <button class="button small outline header-offer" (click)="navigate.emit('offer')"><span aria-hidden="true">+</span> Fahrt anbieten</button>
+      @if (user(); as person) {
+        <button class="avatar account-avatar" aria-label="Mein Profil" (click)="navigate.emit('profile')">
+          @if (person.photo) { <img [src]="person.photo" alt=""> } @else { {{ initials(person.name) }} }
+        </button>
+      } @else {
+        <button class="button small outline" (click)="navigate.emit('profile')">Anmelden</button>
+      }
+    </div>
+  </div>
+</header>

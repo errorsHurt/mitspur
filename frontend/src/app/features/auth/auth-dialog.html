@@ -1,0 +1,22 @@
+@if (open()) {
+  <div class="overlay auth-overlay" (click)="close.emit()"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="auth-dialog" tabindex="-1" (click)="$event.stopPropagation()">
+    <div class="dialog-head"><h2 id="auth-dialog" tabindex="-1" data-dialog-initial-focus>{{ register() ? 'Konto erstellen' : 'Anmelden' }}</h2><button class="close" aria-label="Schließen" (click)="close.emit()">×</button></div>
+    <form class="dialog-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (register()) { <label>Anzeigename<input formControlName="name" autocomplete="nickname" [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched" aria-describedby="auth-name-error"></label>
+        @if (form.controls.name.invalid && form.controls.name.touched) { <span id="auth-name-error" class="field-error">Bitte gib mindestens zwei Zeichen ein.</span> } }
+      <label>E-Mail-Adresse<input formControlName="email" type="email" autocomplete="email" [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched" aria-describedby="auth-email-error"></label>
+      @if (form.controls.email.invalid && form.controls.email.touched) { <span id="auth-email-error" class="field-error">Gib eine gültige E-Mail-Adresse ein.</span> }
+      <label>Passwort<input formControlName="password" type="password" [attr.autocomplete]="register() ? 'new-password' : 'current-password'" [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched" aria-describedby="auth-password-error"></label>
+      @if (form.controls.password.invalid && form.controls.password.touched) { <span id="auth-password-error" class="field-error">Das Passwort muss mindestens zehn Zeichen lang sein.</span> }
+      @if (activeError()) { <p class="feedback error" role="alert">{{ activeError() }}</p> }
+      <button type="submit" class="button primary" [disabled]="busy()">{{ register() ? 'Konto erstellen' : 'Anmelden' }}</button>
+      <button type="button" class="plain" (click)="registerChange.emit(!register())">{{ register() ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen' }}</button>
+    </form>
+    @if (demo()) {
+      <div class="demo"><h3>Demo-Konten</h3><div class="actions">
+        <button class="button outline small" (click)="demoLogin.emit('alex')" [disabled]="busy()">Alex · Mitfahren</button>
+        <button class="button outline small" (click)="demoLogin.emit('lea')" [disabled]="busy()">Lea · Anbieten</button>
+      </div></div>
+    }
+  </section></div>
+}

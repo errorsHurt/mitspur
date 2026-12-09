@@ -1,0 +1,14 @@
+<article class="ride-card">
+  <div class="ride-card-top"><span class="ride-card-timing"><span class="date-tag">{{ dateLabel(ride().date) }}</span>@if (ride().departureTime) { <time class="departure-time">{{ timeLabel(ride().departureTime) }} Uhr</time> }</span><span class="seats">{{ ride().availableSeats }} {{ ride().availableSeats === 1 ? 'Platz frei' : 'Plätze frei' }}</span></div>
+  <div class="route-list">
+    <div><strong>{{ ride().origin }}</strong>@if (ride().pickup) { <small>{{ ride().pickup }}</small> }</div>
+    <div><strong>{{ ride().destination }}</strong>@if (ride().dropoff || ride().arrivalTime) { <small>@if (ride().dropoff) { {{ ride().dropoff }} }@if (ride().dropoff && ride().arrivalTime) { · }@if (ride().arrivalTime) { {{ timeLabel(ride().arrivalTime) }} Uhr Ankunft }</small> }</div>
+  </div>
+  <div class="tags">@for (item of ride().features; track item) { <span>{{ feature(item) }}</span> }</div>
+  <div class="ride-card-bottom">
+    <div class="person"><span class="avatar route-avatar">@if (ride().driver.photo) { <img [src]="ride().driver.photo" alt=""> } @else { {{ initials(ride().driver.name) }} }</span><span><strong>{{ ride().driver.name }}</strong></span></div>
+    <div class="fare"><strong>{{ money(ride().seatCents) }}</strong><small>pro Platz</small></div>
+  </div>
+  <button type="button" class="ride-card-hitarea" aria-haspopup="dialog" [attr.aria-label]="actionLabel(ride())" (click)="selected.emit(ride())"></button>
+  <span class="button outline card-action" aria-hidden="true">Fahrt ansehen</span>
+</article>

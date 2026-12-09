@@ -1,0 +1,11 @@
+{
+  "image": "ghcr.io/errorshurt/mitspur",
+  "candidate": "candidate",
+  "approved_schema": "REPLACE_WITH_OUTPUT_OF_scripts/schema_hash.py",
+  "minimum_disk_mib": 512,
+  "pull_budget_mib": 900,
+  "backup_budget_mib": 128,
+  "minimum_available_ram_mib": 896,
+  "maximum_image_mib": 600,
+  "health_url": "http://127.0.0.1:18080/api/health"
+}

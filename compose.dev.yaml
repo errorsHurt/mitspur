@@ -1,0 +1,59 @@
+services:
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_DB: mitspur
+      POSTGRES_USER: mitspur
+      POSTGRES_PASSWORD: mitspur-local
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mitspur -d mitspur"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - dev-postgres-data:/var/lib/postgresql/data
+
+  backend-dev:
+    image: docker.io/library/maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    command:
+      - mvn
+      - -Dquarkus.test.continuous-testing=disabled
+      - -Dquarkus.http.host=0.0.0.0
+      - quarkus:dev
+    environment:
+      DEMO_DATA: "true"
+      APP_ORIGIN: http://localhost:4200
+      JDBC_URL: jdbc:postgresql://db:5432/mitspur
+      POSTGRES_USER: mitspur
+      POSTGRES_PASSWORD: mitspur-local
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./backend:/workspace
+      - dev-backend-target:/workspace/target
+      - dev-maven-cache:/root/.m2
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend-dev:
+    image: docker.io/library/node:24-bookworm-slim
+    working_dir: /workspace
+    command:
+      - sh
+      - -lc
+      - npm install --no-audit --no-fund && npx ng serve --host 0.0.0.0 --poll 1000 --proxy-config proxy.container.conf.json
+    ports:
+      - "127.0.0.1:4200:4200"
+    volumes:
+      - ./frontend:/workspace
+      - dev-frontend-node-modules:/workspace/node_modules
+    depends_on:
+      - backend-dev
+
+volumes:
+  dev-postgres-data:
+  dev-backend-target:
+  dev-maven-cache:
+  dev-frontend-node-modules:

@@ -8,6 +8,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.*;
 import static de.mitspur.Database.*;
@@ -33,11 +34,11 @@ public class Trips {
         if (!demo) return;
         db.transaction(connection -> {
             auth.seed(connection);
-            insertDemo(connection, "lea", "Berlin", "Leipzig", 190, "6.4", "1.75", 2, 1, "Hauptbahnhof", "Zentrum",
+            insertDemo(connection, "lea", "Berlin", "Leipzig", 190, "6.4", "1.75", 2, 1, "09:00", "11:15", "Hauptbahnhof", "Zentrum",
                 List.of("trunk_large", "non_smoking"), "Hi! Ich fahre regelmäßig nach Leipzig. Treffpunkt und Gepäck stimmen wir im Chat ab.");
-            insertDemo(connection, "jonas", "Hamburg", "Bremen", 126, "7.1", "1.76", 3, 1, "Altona", "Hauptbahnhof",
+            insertDemo(connection, "jonas", "Hamburg", "Bremen", 126, "7.1", "1.76", 3, 1, "10:30", "11:45", "Altona", "Hauptbahnhof",
                 List.of("trunk_large", "ac"), "Ich habe Platz für größere Koffer. Die genaue Abholung stimmen wir gemeinsam ab.");
-            insertDemo(connection, "mira", "Köln", "Düsseldorf", 45, "5.3", "1.73", 1, 2, "Ehrenfeld", "Innenstadt",
+            insertDemo(connection, "mira", "Köln", "Düsseldorf", 45, "5.3", "1.73", 1, 2, "14:00", "14:45", "Ehrenfeld", "Innenstadt",
                 List.of("two_seater", "non_smoking"), "Kurze, entspannte Fahrt in Richtung Düsseldorf.");
             return null;
         });
@@ -64,6 +65,8 @@ public class Trips {
         require(!normalize(start).equals(normalize(finish)), 400, "Start und Ziel müssen sich unterscheiden.");
         LocalDate departure = Domain.date(input.date());
         require(!departure.isBefore(today()), 400, "Das Datum liegt in der Vergangenheit.");
+        LocalTime departureTime = parseTime(input.departureTime(), true, "Abfahrtszeit");
+        LocalTime arrivalTime = parseTime(input.arrivalTime(), false, "Ankunftszeit");
         int seats = integer(input.seats(), 1, 8, "Mitfahrplätze");
         BigDecimal distance = decimal(input.distanceKm(), "1", "15000", "Streckenlänge");
         BigDecimal consumption = decimal(input.consumption(), "0.1", "60", "Verbrauch");
@@ -77,7 +80,8 @@ public class Trips {
         String description = text(input.description(), 0, 2000, "Beschreibung");
         UUID id = UUID.randomUUID();
         return db.transaction(connection -> {
-            insertRide(connection, id, driver, start, finish, departure, pickup, dropoff, description, distance, consumption, price, seats, features);
+            insertRide(connection, id, driver, start, finish, departure, departureTime, arrivalTime, pickup, dropoff,
+                description, distance, consumption, price, seats, features);
             return byId(connection, id);
         });
     }
@@ -247,7 +251,8 @@ public class Trips {
     private static Ride ride(ResultSet row) throws SQLException {
         var driver = new Profile(id(row, "driver_id"), row.getString("name"), row.getString("bio"), row.getString("photo"));
         return new Ride(id(row, "id"), driver, row.getString("origin"), row.getString("destination"),
-            row.getObject("departure", LocalDate.class), row.getString("pickup"), row.getString("dropoff"), row.getString("description"),
+            row.getObject("departure", LocalDate.class), timeString(row, "departure_time"), timeString(row, "arrival_time"),
+            row.getString("pickup"), row.getString("dropoff"), row.getString("description"),
             row.getBigDecimal("distance_km"), row.getBigDecimal("consumption"), row.getBigDecimal("fuel_price"),
             row.getInt("seats"), List.of((String[]) row.getArray("features").getArray()), row.getInt("seat_cents"),
             row.getInt("available_seats"), row.getString("status"));
@@ -264,20 +269,38 @@ public class Trips {
     }
 
     private static void insertDemo(Connection connection, String handle, String from, String to, int km, String consumption,
-                                   String fuel, int seats, int days, String pickup, String dropoff, List<String> features, String description) throws SQLException {
+                                   String fuel, int seats, int days, String departureTime, String arrivalTime,
+                                   String pickup, String dropoff, List<String> features, String description) throws SQLException {
         UUID key = UUID.nameUUIDFromBytes(("mitspur-demo-" + handle + "-" + today()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        insertRide(connection, key, Auth.demoId(handle), from, to, today().plusDays(days), pickup, dropoff, description,
+        insertRide(connection, key, Auth.demoId(handle), from, to, today().plusDays(days), LocalTime.parse(departureTime),
+            arrivalTime == null ? null : LocalTime.parse(arrivalTime), pickup, dropoff, description,
             BigDecimal.valueOf(km), new BigDecimal(consumption), new BigDecimal(fuel), seats, features);
     }
 
     private static void insertRide(Connection connection, UUID id, UUID driver, String from, String to, LocalDate departure,
+                                   LocalTime departureTime, LocalTime arrivalTime,
                                    String pickup, String dropoff, String description, BigDecimal distance, BigDecimal consumption,
                                    BigDecimal price, int seats, List<String> features) throws SQLException {
         update(connection, """
-            INSERT INTO rides(id, driver_id, origin, destination, departure, pickup, dropoff, description, distance_km, consumption,
-            fuel_price, seats, features, seat_cents, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')
-            ON CONFLICT (id) DO NOTHING
-            """, id, driver, from, to, departure, pickup, dropoff, description, distance, consumption, price, seats,
+            INSERT INTO rides(id, driver_id, origin, destination, departure, departure_time, arrival_time, pickup, dropoff, description, distance_km, consumption,
+            fuel_price, seats, features, seat_cents, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')
+            ON CONFLICT (id) DO UPDATE SET departure_time = COALESCE(rides.departure_time, EXCLUDED.departure_time),
+                arrival_time = COALESCE(rides.arrival_time, EXCLUDED.arrival_time)
+            """, id, driver, from, to, departure, departureTime, arrivalTime, pickup, dropoff, description, distance, consumption, price, seats,
             features.toArray(String[]::new), seatCents(distance, consumption, price, seats));
+    }
+
+    private static LocalTime parseTime(String value, boolean required, String label) {
+        if (value == null || value.isBlank()) {
+            require(!required, 400, label + " fehlt.");
+            return null;
+        }
+        try { return LocalTime.parse(value); }
+        catch (java.time.format.DateTimeParseException error) { throw problem(400, "Ungültige " + label.toLowerCase(Locale.ROOT) + "."); }
+    }
+
+    private static String timeString(ResultSet row, String column) throws SQLException {
+        LocalTime value = row.getObject(column, LocalTime.class);
+        return value == null ? null : value.toString();
     }
 }

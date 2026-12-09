@@ -7,3 +7,13 @@ dist/
 target/
 data/
 npm-debug.log*
+
+.tools/
+.test-results/
+playwright-report/
+__pycache__/
+*.pyc
+*.dump
+*.sql.gz
+*.key
+*.pem
