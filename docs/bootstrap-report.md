@@ -55,8 +55,22 @@ gh pr checks
 ```
 
 ## Abschliessende GitHub-/Security-Ergebnisse
-Repository erstellt und als privat verifiziert: https://github.com/errorsHurt/mitspur.
+Repository zunaechst privat erstellt, anschliessend auf ausdruecklichen Benutzerwunsch oeffentlich geschaltet: https://github.com/errorsHurt/mitspur.
 
 Nach Sicherheitsupdate: Produktionsimage gebaut, API-Integration und beide Playwright-Tests erneut erfolgreich. Trivy-Scan des aktualisierten Images beendet mit Exit 0: keine HIGH/CRITICAL-Befunde in OS-Paketen oder ausgelieferten Java-Bibliotheken. Ein zusaetzlicher Maven-Quellscan wurde von Maven Central mit HTTP 429 blockiert; er wird nicht als erfolgreich behauptet. Die CI scannt die aufgeloesten Runtime-JARs im Image.
 
-12 Linux-Deploymenttests und ShellCheck nach abschliessenden Controller-/Installationskorrekturen erneut erfolgreich. GitHub-Pipeline und Branch-Schutz werden nach Push verifiziert; noch keine Behauptung eines erfolgreichen Remote-Builds oder GHCR-Releases.
+12 Linux-Deploymenttests und ShellCheck nach abschliessenden Controller-/Installationskorrekturen erneut erfolgreich. GitHub Actions erfolgreich: [Run 48365598421](https://github.com/errorsHurt/mitspur/actions/runs/48365598421), quality und release jeweils success. Commit: 0a2ada34a8c77a6dcab8a9fd516f1af3d6baebde. Alle Pflichtpruefungen liefen auf GitHub erfolgreich, inklusive API-Integration, beiden Browsertests, Linux-Deploymenttests und Security-Gates.
+
+GHCR-Veroeffentlichung durch erfolgreichen authentifizierten Docker-Push im Release-Job bestaetigt. Commit-SHA-Tag und candidate zeigen laut Registry-Antwort auf denselben Digest:
+
+`ghcr.io/errorshurt/mitspur@sha256:432891215f93426a8e3b9bfa0688d748249b4bf748fb2ae220b7081706ef0f32`
+
+Das getestete Image wurde unveraendert aus dem Quality-Job uebernommen. GHCR-Pull vom Wyse und Paket-Lesezugang wurden nicht ausgefuehrt und bleiben Teil der spaeteren Serverfreigabe. Die GHCR-Paketsichtbarkeit wurde nicht unabhaengig verifiziert; die oeffentliche Repository-Sichtbarkeit darf nicht als Nachweis eines oeffentlichen Pakets gelten.
+
+Branch-Schutz nach Sichtbarkeitswechsel erfolgreich eingerichtet: PR-Pflicht, quality-Statuscheck, strikt aktueller Branch, Administratoren eingeschlossen, keine Force-Pushes/Loeschung. Zweiter Approver nicht vorgeschrieben fuer den Einzelentwickler-Workflow. GitHub-Default-Workflowrechte sind read; Actions duerfen keine PR-Reviews freigeben.
+
+Finales lokales Runtime-Image: 250067036 Bytes (ca. 238.5 MiB). Lokaler Teststack nach erfolgreichen Tests gestoppt; Datenvolumes erhalten. Fuer genau diesen Projektpfad wurde die gepruefte Git-safe.directory-Ausnahme eingerichtet.
+
+
+## Abschluss und naechster Schritt
+Die beauftragte lokale/GitHub-Vorbereitung ist umgesetzt. Abschlussdokumentation liegt im Branch docs/bootstrap-results als separater Pull Request zur Benutzerfreigabe; kein automatisches Merge. Der PR enthaelt keine neue Serverinstallation und keine fachliche Erweiterung. Die folgenden Aufgaben bleiben bewusst offen: Serverzugang fuer GHCR, lokale Konfigurationsfreigabe, Datenbank-Digest/Backup-Restore-Abnahme, Caddy/Pi-hole, VPN und dessen Origin-Allowlist, Lastmessung, Live-Update-/Rollback-Test und Timeraktivierung.

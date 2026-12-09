@@ -38,3 +38,5 @@ Die Pipeline lintet Shell-Skripte mit ShellCheck und prueft Python-Deployment-Ve
 Vorhandene Skills angular-developer, impeccable und openai-docs decken Framework-/UI-/CLI-Beratung ab. Deshalb keine zwoelf duplizierten Rollen-Skills und keine weiteren Installationen. Projektspezifische Regeln und Arbeitsablaeufe stehen in AGENTS.md und diesem Runbook.
 
 CLI-Referenz: https://learn.chatgpt.com/docs/developer-commands?surface=cli
+
+Die bekannte Sandbox-Eigentuemerschaft wurde geprueft; fuer genau C:/Users/maxim/Documents/ki-projekt ist nun eine Git-safe.directory-Ausnahme gesetzt. Kein Wildcard-Trust.

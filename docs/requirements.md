@@ -4,7 +4,7 @@
 Mitfahrangebote, Suche, Kostenaufteilung, Platzanfragen, Chat, Annahme, Buchung und simulierte Erstattungen. Keine echten Bankdaten. Teilstrecken-Matching aus frueheren Beschreibungen ist kein nachgewiesenes vollstaendiges Produktmerkmal und darf nicht als fertig behauptet werden.
 
 ## Plattform
-- Privates Repository unter errorsHurt; PR-basierte Entwicklung und manuelle Freigabe.
+- Oeffentliches Repository unter errorsHurt (nach expliziter Benutzerfreigabe fuer verfuegbaren Branch-Schutz); PR-basierte Entwicklung und manuelle Freigabe.
 - Build, strikte Typpruefung, API-Integration, Chromium-Desktop/Mobil-Smoke, Deployment-Fehlerszenarien und Security-Gates.
 - Ein getestetes Image; nur Main darf nach allen Gates GHCR-SHA-Tag und zuletzt candidate veroeffentlichen.
 - Laufzeit ausschliesslich immutable Digests; lokale Compose-Konfiguration und lokales Schema-Approval.

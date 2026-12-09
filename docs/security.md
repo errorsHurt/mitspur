@@ -13,3 +13,5 @@ Backups enthalten personenbezogene Daten und Passwort-Hashes: Modus 0600, nur zw
 Branch-Schutz ist vom GitHub-Tarif abhaengig. Eine dokumentierte PR-Regel ersetzt keine technisch erzwungene Schutzregel. Der Bootstrap-Bericht nennt den tatsaechlich verifizierten Status.
 
 Der urspruengliche Quarkus-3.36.0-Container enthielt unter anderem kritisches Netty. Quarkus 3.40.2 LTS und aktualisierte Alpine-Pakete beseitigen die beim lokalen Scan gefundenen HIGH/CRITICAL-Befunde. Separater Maven-Quellscan scheiterte an HTTP 429; die CI scannt stattdessen die aufgeloesten Runtime-JARs im fertigen Image. Herstellerstatus: https://quarkus.io/releases/
+
+Das Repository wurde auf ausdruecklichen Benutzerwunsch oeffentlich geschaltet, nachdem der private Free-Tarif Branch-Schutz verweigert hatte. Main verlangt nun einen PR und den erfolgreichen GitHub-Actions-Check quality, strikt aktuell zum Zielbranch; Schutz gilt auch fuer Administratoren. Force-Push und Branch-Loeschung sind gesperrt. Kein zweiter Approver ist vorgeschrieben (Einzelentwickler); menschliche Merge-Freigabe bleibt eine Arbeitsregel. Repository-Sichtbarkeit und GHCR-Paketsichtbarkeit sind getrennt zu pruefen.
