@@ -23,4 +23,4 @@ Mitspur ist eine Angular-PWA mit separat entwickelter Quarkus-API und PostgreSQL
 - Deployment ausschliesslich nach erfolgreichen Main-Gates. Server baut nichts. Nur Digest-Images; Deployment-Konfiguration und Skripte lokal reviewen/installieren.
 - Keine globalen Docker-Prunes, fremden Volumes, oeffentlichen Portfreigaben, privilegierten CI-SSH-Kommandos oder ungeprueften curl-pipe-shell-Installationen.
 - Aktuelle Freigabe ist nur lokal und GitHub. Keine Serverinstallation, Caddy-/DNS-/VPN-Aenderung oder Timeraktivierung ohne neue Freigabe.
-- Erlaubt: lesende Analyse, lokale isolierte Tests, gezielte autorisierte Projektkorrekturen und private GitHub-Vorbereitung. Sicherheits-/Authentifizierungsblocker konkret melden; unabhaengige Arbeit fortsetzen.
+- Erlaubt: lesende Analyse, lokale isolierte Tests, gezielte autorisierte Projektkorrekturen und GitHub-Vorbereitung im vom Benutzer freigegebenen oeffentlichen Repository. Sicherheits-/Authentifizierungsblocker konkret melden; unabhaengige Arbeit fortsetzen.

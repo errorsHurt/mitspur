@@ -4,3 +4,6 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 Containerfile text eol=lf
+deploy/appctl text eol=lf
+*.service text eol=lf
+*.timer text eol=lf
